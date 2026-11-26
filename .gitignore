@@ -1,0 +1,8 @@
+build/
+build-*/
+dist/
+*.zip
+.DS_Store
+.vscode/
+.idea/
+editor.png

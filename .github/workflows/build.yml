@@ -1,0 +1,61 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    name: macOS (AU + VST3, universal)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -G Xcode -DREFMATCH_BUILD_PLUGIN_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Core tests
+        run: ./build/Release/refmatch_tests
+
+      - name: Plug-in integration tests
+        run: ./build/RefMatchPluginTests_artefacts/Release/RefMatchPluginTests
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R build/RefMatch_artefacts/Release/AU/RefMatch.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -v aufx Rfm1 Rfmt
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp -R build/RefMatch_artefacts/Release/AU/RefMatch.component dist/
+          cp -R build/RefMatch_artefacts/Release/VST3/RefMatch.vst3 dist/
+          cp -R build/RefMatch_artefacts/Release/Standalone/RefMatch.app dist/
+          cd dist && zip -qry ../RefMatch-macOS.zip .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RefMatch-macOS
+          path: RefMatch-macOS.zip
+
+  windows:
+    name: Windows (VST3)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Core tests
+        run: .\build\Release\refmatch_tests.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RefMatch-Windows-VST3
+          path: build/RefMatch_artefacts/Release/VST3/RefMatch.vst3
