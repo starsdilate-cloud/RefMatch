@@ -31,6 +31,22 @@ jobs:
           killall -9 AudioComponentRegistrar || true
           auval -v aufx Rfm1 Rfmt
 
+      - name: Check binaries (CPU types, minimum macOS, signature)
+        run: |
+          set -e
+          for b in AU/RefMatch.component VST3/RefMatch.vst3 Standalone/RefMatch.app; do
+            path=build/RefMatch_artefacts/Release/$b
+            bin=$(find "$path/Contents/MacOS" -type f | head -1)
+            echo "== $b"
+            lipo -info "$bin"
+            lipo "$bin" -verify_arch arm64 x86_64
+            minos=$(vtool -arch arm64 -show-build "$bin" | awk '/minos/ {print $2}')
+            echo "minimum macOS: $minos"
+            [ "$minos" = "11.0" ] || { echo "Wrong minimum macOS: $minos"; exit 1; }
+            codesign --force --deep --sign - "$path"
+            codesign --verify --deep --strict --verbose=2 "$path"
+          done
+
       - name: Package
         run: |
           mkdir -p dist
