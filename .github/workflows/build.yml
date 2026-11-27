@@ -10,7 +10,7 @@ jobs:
     name: macOS (AU + VST3, universal)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Configure
         run: cmake -S . -B build -G Xcode -DREFMATCH_BUILD_PLUGIN_TESTS=ON
@@ -39,7 +39,7 @@ jobs:
           cp -R build/RefMatch_artefacts/Release/Standalone/RefMatch.app dist/
           cd dist && zip -qry ../RefMatch-macOS.zip .
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: RefMatch-macOS
           path: RefMatch-macOS.zip
@@ -48,14 +48,14 @@ jobs:
     name: Windows (VST3)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Configure
         run: cmake -S . -B build
       - name: Build
         run: cmake --build build --config Release --parallel
       - name: Core tests
         run: .\build\Release\refmatch_tests.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: RefMatch-Windows-VST3
           path: build/RefMatch_artefacts/Release/VST3/RefMatch.vst3
